@@ -1,0 +1,13 @@
+{
+  "name": "えいごのとびら",
+  "short_name": "えいごのとびら",
+  "description": "こども向け英語クイズアプリ（無料）",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#CDEBF5",
+  "theme_color": "#CDEBF5",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

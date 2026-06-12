@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>えいごのとびら</title>
+<meta name="description" content="こども向け英語クイズアプリ。きいて、えらんで、ほしをあつめよう！">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="えいごのとびら">
+<meta name="theme-color" content="#CDEBF5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:#CDEBF5;
+  --cloud:#FFFFFF;
+  --sun:#FFC93C;
+  --leaf:#54BE82;
+  --coral:#FF8A75;
+  --ink:#33415C;
+  --ink-soft:#7C8AA5;
+  --door:#F9A03F;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDGothic",sans-serif;
+  background:var(--sky);
+  color:var(--ink);
+  overflow:hidden;
+  user-select:none;-webkit-user-select:none;
+}
+/* ふわふわ背景の雲 */
+.clouds{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.cloud{position:absolute;font-size:48px;opacity:.55;animation:drift 36s linear infinite;}
+.cloud:nth-child(2){top:18%;animation-duration:48s;animation-delay:-20s;font-size:36px;}
+.cloud:nth-child(3){top:64%;animation-duration:60s;animation-delay:-40s;font-size:42px;}
+.cloud:nth-child(1){top:6%;}
+@keyframes drift{from{left:-15%;}to{left:105%;}}
+@media (prefers-reduced-motion: reduce){
+  .cloud{animation:none;left:auto;right:10%;}
+  *{animation-duration:.01s !important;transition-duration:.01s !important;}
+}
+
+.screen{position:fixed;inset:0;display:none;flex-direction:column;z-index:1;overflow-y:auto;}
+.screen.active{display:flex;}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:20px;display:flex;flex-direction:column;flex:1;}
+
+/* ---------- ホーム ---------- */
+.home-title{text-align:center;margin-top:18px;}
+.home-title .door-emoji{font-size:54px;display:inline-block;animation:sway 3s ease-in-out infinite;}
+@keyframes sway{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(4deg);}}
+.home-title h1{font-size:34px;font-weight:900;letter-spacing:.06em;margin-top:4px;}
+.home-title p{color:var(--ink-soft);font-weight:700;font-size:14px;margin-top:6px;}
+.star-bank{
+  margin:16px auto 4px;background:var(--cloud);border-radius:999px;
+  padding:8px 22px;font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 0 rgba(51,65,92,.12);
+}
+.topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px;margin-top:18px;padding-bottom:30px;}
+.door-card{
+  background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--ink);
+  position:relative;perspective:700px;font-weight:900;
+}
+.door-frame{
+  display:block;position:relative;height:190px;
+  background:rgba(255,255,255,.6);
+  border-radius:100px 100px 18px 18px;
+  box-shadow:0 6px 0 rgba(51,65,92,.13);
+}
+.door-room{
+  position:absolute;inset:9px;border-radius:92px 92px 12px 12px;
+  background:linear-gradient(#FFF8DF,#FFE9A8);
+  display:flex;align-items:center;justify-content:center;font-size:36px;
+}
+.door{
+  position:absolute;inset:9px;border-radius:92px 92px 12px 12px;
+  background:var(--door-color,#F9A03F);
+  transform-origin:left center;
+  transition:transform .55s cubic-bezier(.34,1.3,.5,1);
+  display:flex;flex-direction:column;align-items:center;
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.10), inset 0 3px 0 rgba(255,255,255,.25);
+}
+.d-window{
+  margin-top:20px;width:66px;height:66px;border-radius:50%;
+  background:#FDF6E6;display:flex;align-items:center;justify-content:center;
+  font-size:36px;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.14), 0 0 0 5px rgba(255,255,255,.5);
+}
+.d-plaque{
+  margin-top:14px;background:rgba(255,255,255,.9);border-radius:9px;
+  padding:5px 12px;font-size:15px;font-weight:900;
+  box-shadow:0 2px 0 rgba(0,0,0,.08);
+}
+.d-knob{
+  position:absolute;right:10px;top:56%;width:12px;height:12px;border-radius:50%;
+  background:#FFE08A;box-shadow:0 1px 2px rgba(0,0,0,.3), inset 0 -2px 2px rgba(0,0,0,.15);
+}
+.door-card:active .door{transform:rotateY(-10deg);}
+.door-card.cleared .door{transform:rotateY(-18deg);}
+.door-card.opening .door{transform:rotateY(-82deg);}
+.door-card .t-stars{display:block;font-size:13px;margin-top:8px;letter-spacing:2px;min-height:18px;}
+.door-card .stamp{
+  position:absolute;top:-9px;right:-4px;background:var(--coral);color:#fff;
+  border-radius:999px;font-size:11px;font-weight:900;padding:5px 9px;transform:rotate(10deg);
+  box-shadow:0 2px 0 rgba(51,65,92,.2);z-index:2;
+}
+
+/* ---------- クイズ ---------- */
+.quiz-top{display:flex;align-items:center;gap:12px;margin-top:6px;}
+.btn-back{
+  background:var(--cloud);border:none;border-radius:999px;width:44px;height:44px;
+  font-size:20px;font-weight:900;color:var(--ink);cursor:pointer;flex-shrink:0;
+  box-shadow:0 3px 0 rgba(51,65,92,.14);font-family:inherit;
+}
+.progress{flex:1;background:rgba(255,255,255,.7);border-radius:999px;height:18px;overflow:hidden;}
+.progress-fill{height:100%;width:0%;background:var(--sun);border-radius:999px;transition:width .4s;}
+.q-count{font-weight:900;font-size:14px;color:var(--ink-soft);flex-shrink:0;}
+
+.q-area{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 0 24px;}
+.q-instruction{text-align:center;font-size:20px;font-weight:900;margin-bottom:18px;}
+.q-prompt{
+  margin:0 auto 22px;background:var(--cloud);border-radius:28px;
+  width:min(72vw,240px);height:min(48vw,170px);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 0 rgba(51,65,92,.12);
+}
+.q-prompt .big-emoji{font-size:min(22vw,84px);line-height:1;text-align:center;word-break:break-all;padding:8px;}
+.q-prompt .big-emoji.many{font-size:min(9vw,36px);}
+.btn-speak{
+  border:none;border-radius:28px;background:var(--sun);cursor:pointer;font-family:inherit;
+  width:min(72vw,240px);height:min(48vw,170px);margin:0 auto 22px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 6px 0 #D9A322;transition:transform .12s;
+}
+.btn-speak:active{transform:translateY(4px);box-shadow:0 2px 0 #D9A322;}
+.btn-speak .icon{font-size:54px;}
+.btn-speak .label{font-weight:900;font-size:15px;color:#7A5A00;}
+.btn-speak.playing .icon{animation:pulse .6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.18);}}
+
+.choices{display:flex;flex-direction:column;gap:12px;}
+.choices.emoji-row{flex-direction:row;justify-content:center;gap:12px;}
+.choice{
+  background:var(--cloud);border:4px solid transparent;border-radius:22px;cursor:pointer;
+  font-family:inherit;font-weight:900;color:var(--ink);
+  box-shadow:0 5px 0 rgba(51,65,92,.14);transition:transform .12s;
+}
+.choice:active{transform:translateY(3px);}
+.choices.emoji-row .choice{flex:1;max-width:130px;padding:14px 4px;font-size:13px;}
+.choices.emoji-row .choice .c-emoji{display:block;font-size:44px;margin-bottom:4px;word-break:break-all;line-height:1.15;}
+.choices.emoji-row .choice .c-emoji.many{font-size:17px;}
+.choices:not(.emoji-row) .choice{padding:18px;font-size:22px;}
+.choice.correct{border-color:var(--leaf);background:#E7F8EE;animation:hop .45s;}
+.choice.wrong{border-color:var(--coral);background:#FFEDE9;animation:shake .4s;}
+.choice.reveal{border-color:var(--leaf);}
+.choice:disabled{cursor:default;}
+@keyframes hop{0%{transform:translateY(0);}35%{transform:translateY(-14px) scale(1.05);}70%{transform:translateY(2px);}100%{transform:translateY(0);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+
+.feedback{text-align:center;font-size:24px;font-weight:900;min-height:36px;margin-top:16px;}
+.feedback.good{color:#2E9B62;}
+.feedback.bad{color:#E8654F;}
+
+/* ---------- けっか ---------- */
+.result{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;}
+.result .r-stamp{
+  width:150px;height:150px;border-radius:50%;background:var(--cloud);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:6px dashed var(--coral);animation:stampIn .5s cubic-bezier(.2,1.6,.4,1);
+  box-shadow:0 6px 0 rgba(51,65,92,.12);
+}
+@keyframes stampIn{from{transform:scale(2.2) rotate(-18deg);opacity:0;}to{transform:scale(1) rotate(-6deg);opacity:1;}}
+.result .r-stamp .s-emoji{font-size:54px;}
+.result .r-stamp .s-text{font-weight:900;font-size:14px;color:var(--coral);}
+.result h2{font-size:28px;font-weight:900;}
+.result .r-stars{font-size:26px;letter-spacing:3px;}
+.result p{font-weight:700;color:var(--ink-soft);}
+.btn-big{
+  font-family:inherit;border:none;border-radius:999px;padding:16px 38px;font-size:19px;font-weight:900;
+  cursor:pointer;box-shadow:0 5px 0 rgba(51,65,92,.18);transition:transform .12s;
+}
+.btn-big:active{transform:translateY(3px);}
+.btn-big.primary{background:var(--sun);color:#7A5A00;}
+.btn-big.ghost{background:var(--cloud);color:var(--ink);}
+
+/* おうちの方へ（Tabico導線） */
+.parent-box{
+  margin:6px 0 34px;background:rgba(255,255,255,.75);border-radius:18px;padding:14px 16px;
+  text-align:center;
+}
+.parent-box .p-label{font-size:12px;font-weight:900;color:var(--ink-soft);letter-spacing:.1em;}
+.parent-box p{font-size:13px;font-weight:700;color:var(--ink);margin:6px 0 10px;line-height:1.6;}
+.parent-box a{
+  display:inline-block;background:#06C755;color:#fff;text-decoration:none;
+  font-weight:900;font-size:14px;border-radius:999px;padding:10px 22px;
+  box-shadow:0 3px 0 rgba(51,65,92,.18);
+}
+.result .r-parent{font-size:12px;font-weight:700;color:var(--ink-soft);margin-top:8px;}
+.result .r-parent a{color:#1F9E5E;font-weight:900;}
+
+/* 星のキラキラ */
+.spark{position:fixed;font-size:26px;pointer-events:none;z-index:9;animation:fly 0.9s ease-out forwards;}
+@keyframes fly{
+  from{transform:translate(0,0) scale(1);opacity:1;}
+  to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0;}
+}
+</style>
+</head>
+<body>
+<div class="clouds" aria-hidden="true"><span class="cloud">☁️</span><span class="cloud">☁️</span><span class="cloud">☁️</span></div>
+
+<!-- ホーム -->
+<section class="screen active" id="screen-home">
+  <div class="wrap">
+    <div class="home-title">
+      <span class="door-emoji">🚪</span>
+      <h1>えいごのとびら</h1>
+      <p>すきな とびらを えらんでね</p>
+    </div>
+    <div class="star-bank">⭐ <span id="star-total">0</span> こ あつめたよ</div>
+    <div class="topic-grid" id="topic-grid"></div>
+    <div class="parent-box">
+      <div class="p-label">おうちの方へ</div>
+      <p>このアプリは無料です。<br>家族旅行の英語・旅行プランはAIコンシェルジュ「Tabico」におまかせ！</p>
+      <a href="https://line.me/R/ti/p/@anq7609n" target="_blank" rel="noopener">LINEで Tabico をともだち追加</a>
+      <div style="margin-top:12px"><button id="btn-reset" style="background:none;border:none;font-family:inherit;font-size:12px;font-weight:700;color:var(--ink-soft);text-decoration:underline;cursor:pointer">きろくを リセットして はじめから あそぶ</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- クイズ -->
+<section class="screen" id="screen-quiz">
+  <div class="wrap">
+    <div class="quiz-top">
+      <button class="btn-back" id="btn-back" aria-label="もどる">←</button>
+      <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="q-count" id="q-count">1/10</div>
+    </div>
+    <div class="q-area">
+      <div class="q-instruction" id="q-instruction"></div>
+      <button class="btn-speak" id="btn-speak" style="display:none">
+        <span class="icon">🔊</span><span class="label">タップして きいてね</span>
+      </button>
+      <div class="q-prompt" id="q-prompt" style="display:none"><span class="big-emoji" id="prompt-emoji"></span></div>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+</section>
+
+<!-- けっか -->
+<section class="screen" id="screen-result">
+  <div class="wrap">
+    <div class="result">
+      <div class="r-stamp"><span class="s-emoji" id="r-emoji">🐶</span><span class="s-text">クリア！</span></div>
+      <h2 id="r-title">よくできました！</h2>
+      <div class="r-stars" id="r-stars"></div>
+      <p id="r-message"></p>
+      <button class="btn-big primary" id="btn-again">もういちど あそぶ</button>
+      <button class="btn-big ghost" id="btn-home">とびらを えらぶ</button>
+      <div class="r-parent">おうちの方へ：旅行英語AI <a href="https://line.me/R/ti/p/@anq7609n" target="_blank" rel="noopener">Tabico はこちら</a></div>
+    </div>
+  </div>
+</section>
+
+<script>
+const DATA = {
+  "app_name": "えいごのとびら",
+  "instructions": {
+    "listen": "きこえたのは どれ？",
+    "word": "えいごで なんて いう？"
+  },
+  "topics": [
+    {
+      "id": "greetings",
+      "name": "あいさつ",
+      "emoji": "👋",
+      "questions": [
+        {"type": "listen", "tts": "Hello!", "choices": [{"emoji": "👋", "text": "Hello"}, {"emoji": "🌙", "text": "Good night"}, {"emoji": "🙏", "text": "Thank you"}], "answer": 0},
+        {"type": "listen", "tts": "Good morning!", "choices": [{"emoji": "🌙", "text": "Good night"}, {"emoji": "🌅", "text": "Good morning"}, {"emoji": "👋", "text": "Hello"}], "answer": 1},
+        {"type": "listen", "tts": "Thank you!", "choices": [{"emoji": "❌", "text": "No"}, {"emoji": "⭕", "text": "Yes"}, {"emoji": "🙏", "text": "Thank you"}], "answer": 2},
+        {"type": "listen", "tts": "Good night.", "choices": [{"emoji": "🌙", "text": "Good night"}, {"emoji": "🌅", "text": "Good morning"}, {"emoji": "✌️", "text": "See you"}], "answer": 0},
+        {"type": "listen", "tts": "Goodbye!", "choices": [{"emoji": "🙏", "text": "Thank you"}, {"emoji": "🙋", "text": "Goodbye"}, {"emoji": "🌅", "text": "Good morning"}], "answer": 1},
+        {"type": "listen", "tts": "Yes!", "choices": [{"emoji": "❌", "text": "No"}, {"emoji": "🤲", "text": "Please"}, {"emoji": "⭕", "text": "Yes"}], "answer": 2},
+        {"type": "listen", "tts": "No.", "choices": [{"emoji": "❌", "text": "No"}, {"emoji": "⭕", "text": "Yes"}, {"emoji": "👋", "text": "Hello"}], "answer": 0},
+        {"type": "listen", "tts": "I'm sorry.", "choices": [{"emoji": "✌️", "text": "See you"}, {"emoji": "🙇", "text": "I'm sorry"}, {"emoji": "🙏", "text": "Thank you"}], "answer": 1},
+        {"type": "listen", "tts": "Please.", "choices": [{"emoji": "❌", "text": "No"}, {"emoji": "🙇", "text": "I'm sorry"}, {"emoji": "🤲", "text": "Please"}], "answer": 2},
+        {"type": "listen", "tts": "See you!", "choices": [{"emoji": "✌️", "text": "See you"}, {"emoji": "🌙", "text": "Good night"}, {"emoji": "🤲", "text": "Please"}], "answer": 0},
+        {"type": "listen", "tts": "Hello!", "choices": [{"emoji": "🙇", "text": "I'm sorry"}, {"emoji": "👋", "text": "Hello"}, {"emoji": "🌅", "text": "Good morning"}], "answer": 1},
+        {"type": "listen", "tts": "Thank you!", "choices": [{"emoji": "🙏", "text": "Thank you"}, {"emoji": "🙋", "text": "Goodbye"}, {"emoji": "⭕", "text": "Yes"}], "answer": 0},
+        {"type": "word", "prompt": "👋", "choices": [{"text": "Hello"}, {"text": "Good night"}, {"text": "No"}], "answer": 0},
+        {"type": "word", "prompt": "🌅", "choices": [{"text": "Goodbye"}, {"text": "Good morning"}, {"text": "Thank you"}], "answer": 1},
+        {"type": "word", "prompt": "🙏", "choices": [{"text": "Yes"}, {"text": "Please"}, {"text": "Thank you"}], "answer": 2},
+        {"type": "word", "prompt": "🌙", "choices": [{"text": "Good night"}, {"text": "Good morning"}, {"text": "Hello"}], "answer": 0},
+        {"type": "word", "prompt": "🙇", "choices": [{"text": "See you"}, {"text": "I'm sorry"}, {"text": "Yes"}], "answer": 1},
+        {"type": "word", "prompt": "⭕", "choices": [{"text": "No"}, {"text": "Hello"}, {"text": "Yes"}], "answer": 2},
+        {"type": "word", "prompt": "✌️", "choices": [{"text": "See you"}, {"text": "Please"}, {"text": "Goodbye"}], "answer": 0},
+        {"type": "word", "prompt": "🤲", "choices": [{"text": "Thank you"}, {"text": "Please"}, {"text": "I'm sorry"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "numbers",
+      "name": "かず",
+      "emoji": "🔢",
+      "questions": [
+        {"type": "listen", "tts": "one", "choices": [{"emoji": "🍎", "text": "one"}, {"emoji": "🍎🍎", "text": "two"}, {"emoji": "🍎🍎🍎", "text": "three"}], "answer": 0},
+        {"type": "listen", "tts": "two", "choices": [{"emoji": "🎈🎈🎈", "text": "three"}, {"emoji": "🎈🎈", "text": "two"}, {"emoji": "🎈", "text": "one"}], "answer": 1},
+        {"type": "listen", "tts": "three", "choices": [{"emoji": "⭐", "text": "one"}, {"emoji": "⭐⭐", "text": "two"}, {"emoji": "⭐⭐⭐", "text": "three"}], "answer": 2},
+        {"type": "listen", "tts": "four", "choices": [{"emoji": "🐟🐟🐟🐟", "text": "four"}, {"emoji": "🐟🐟🐟", "text": "three"}, {"emoji": "🐟🐟🐟🐟🐟", "text": "five"}], "answer": 0},
+        {"type": "listen", "tts": "five", "choices": [{"emoji": "🌸🌸🌸🌸", "text": "four"}, {"emoji": "🌸🌸🌸🌸🌸", "text": "five"}, {"emoji": "🌸🌸🌸", "text": "three"}], "answer": 1},
+        {"type": "listen", "tts": "six", "choices": [{"emoji": "🍓🍓🍓🍓", "text": "four"}, {"emoji": "🍓🍓🍓🍓🍓", "text": "five"}, {"emoji": "🍓🍓🍓🍓🍓🍓", "text": "six"}], "answer": 2},
+        {"type": "listen", "tts": "seven", "choices": [{"emoji": "🎈🎈🎈🎈🎈🎈🎈", "text": "seven"}, {"emoji": "🎈🎈🎈🎈🎈🎈", "text": "six"}, {"emoji": "🎈🎈🎈🎈🎈🎈🎈🎈", "text": "eight"}], "answer": 0},
+        {"type": "listen", "tts": "eight", "choices": [{"emoji": "⭐⭐⭐⭐⭐⭐⭐", "text": "seven"}, {"emoji": "⭐⭐⭐⭐⭐⭐⭐⭐", "text": "eight"}, {"emoji": "⭐⭐⭐⭐⭐⭐⭐⭐⭐", "text": "nine"}], "answer": 1},
+        {"type": "listen", "tts": "nine", "choices": [{"emoji": "🍎🍎🍎🍎🍎🍎🍎🍎", "text": "eight"}, {"emoji": "🍎🍎🍎🍎🍎🍎🍎🍎🍎🍎", "text": "ten"}, {"emoji": "🍎🍎🍎🍎🍎🍎🍎🍎🍎", "text": "nine"}], "answer": 2},
+        {"type": "listen", "tts": "ten", "choices": [{"emoji": "🌸🌸🌸🌸🌸🌸🌸🌸🌸🌸", "text": "ten"}, {"emoji": "🌸🌸🌸🌸🌸🌸🌸🌸🌸", "text": "nine"}, {"emoji": "🌸🌸🌸🌸🌸🌸🌸🌸", "text": "eight"}], "answer": 0},
+        {"type": "listen", "tts": "two", "choices": [{"emoji": "5️⃣", "text": "five"}, {"emoji": "2️⃣", "text": "two"}, {"emoji": "7️⃣", "text": "seven"}], "answer": 1},
+        {"type": "listen", "tts": "ten", "choices": [{"emoji": "1️⃣", "text": "one"}, {"emoji": "6️⃣", "text": "six"}, {"emoji": "🔟", "text": "ten"}], "answer": 2},
+        {"type": "word", "prompt": "⭐⭐", "choices": [{"text": "two"}, {"text": "five"}, {"text": "nine"}], "answer": 0},
+        {"type": "word", "prompt": "🍎🍎🍎🍎🍎", "choices": [{"text": "three"}, {"text": "five"}, {"text": "four"}], "answer": 1},
+        {"type": "word", "prompt": "🎈🎈🎈", "choices": [{"text": "six"}, {"text": "one"}, {"text": "three"}], "answer": 2},
+        {"type": "word", "prompt": "1️⃣", "choices": [{"text": "one"}, {"text": "ten"}, {"text": "two"}], "answer": 0},
+        {"type": "word", "prompt": "4️⃣", "choices": [{"text": "five"}, {"text": "four"}, {"text": "six"}], "answer": 1},
+        {"type": "word", "prompt": "8️⃣", "choices": [{"text": "three"}, {"text": "seven"}, {"text": "eight"}], "answer": 2},
+        {"type": "word", "prompt": "6️⃣", "choices": [{"text": "six"}, {"text": "nine"}, {"text": "eight"}], "answer": 0},
+        {"type": "word", "prompt": "9️⃣", "choices": [{"text": "seven"}, {"text": "nine"}, {"text": "ten"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "colors",
+      "name": "いろ",
+      "emoji": "🎨",
+      "questions": [
+        {"type": "listen", "tts": "red", "choices": [{"emoji": "🔴", "text": "red"}, {"emoji": "🔵", "text": "blue"}, {"emoji": "🟡", "text": "yellow"}], "answer": 0},
+        {"type": "listen", "tts": "blue", "choices": [{"emoji": "🟢", "text": "green"}, {"emoji": "🔵", "text": "blue"}, {"emoji": "🔴", "text": "red"}], "answer": 1},
+        {"type": "listen", "tts": "yellow", "choices": [{"emoji": "🟣", "text": "purple"}, {"emoji": "🟠", "text": "orange"}, {"emoji": "🟡", "text": "yellow"}], "answer": 2},
+        {"type": "listen", "tts": "green", "choices": [{"emoji": "🟢", "text": "green"}, {"emoji": "🟡", "text": "yellow"}, {"emoji": "🔵", "text": "blue"}], "answer": 0},
+        {"type": "listen", "tts": "pink", "choices": [{"emoji": "🔴", "text": "red"}, {"emoji": "💗", "text": "pink"}, {"emoji": "🟣", "text": "purple"}], "answer": 1},
+        {"type": "listen", "tts": "purple", "choices": [{"emoji": "💗", "text": "pink"}, {"emoji": "🔵", "text": "blue"}, {"emoji": "🟣", "text": "purple"}], "answer": 2},
+        {"type": "listen", "tts": "orange", "choices": [{"emoji": "🟠", "text": "orange"}, {"emoji": "🔴", "text": "red"}, {"emoji": "🟡", "text": "yellow"}], "answer": 0},
+        {"type": "listen", "tts": "black", "choices": [{"emoji": "⚪", "text": "white"}, {"emoji": "⚫", "text": "black"}, {"emoji": "🟤", "text": "brown"}], "answer": 1},
+        {"type": "listen", "tts": "white", "choices": [{"emoji": "⚫", "text": "black"}, {"emoji": "🟤", "text": "brown"}, {"emoji": "⚪", "text": "white"}], "answer": 2},
+        {"type": "listen", "tts": "brown", "choices": [{"emoji": "🟤", "text": "brown"}, {"emoji": "⚫", "text": "black"}, {"emoji": "🟠", "text": "orange"}], "answer": 0},
+        {"type": "listen", "tts": "red", "choices": [{"emoji": "💗", "text": "pink"}, {"emoji": "🔴", "text": "red"}, {"emoji": "🟠", "text": "orange"}], "answer": 1},
+        {"type": "listen", "tts": "green", "choices": [{"emoji": "🔵", "text": "blue"}, {"emoji": "🟡", "text": "yellow"}, {"emoji": "🟢", "text": "green"}], "answer": 2},
+        {"type": "word", "prompt": "🔴", "choices": [{"text": "red"}, {"text": "blue"}, {"text": "black"}], "answer": 0},
+        {"type": "word", "prompt": "🔵", "choices": [{"text": "green"}, {"text": "blue"}, {"text": "purple"}], "answer": 1},
+        {"type": "word", "prompt": "🟡", "choices": [{"text": "orange"}, {"text": "white"}, {"text": "yellow"}], "answer": 2},
+        {"type": "word", "prompt": "🟢", "choices": [{"text": "green"}, {"text": "yellow"}, {"text": "blue"}], "answer": 0},
+        {"type": "word", "prompt": "💗", "choices": [{"text": "red"}, {"text": "pink"}, {"text": "orange"}], "answer": 1},
+        {"type": "word", "prompt": "⚫", "choices": [{"text": "white"}, {"text": "brown"}, {"text": "black"}], "answer": 2},
+        {"type": "word", "prompt": "⚪", "choices": [{"text": "white"}, {"text": "black"}, {"text": "pink"}], "answer": 0},
+        {"type": "word", "prompt": "🟣", "choices": [{"text": "brown"}, {"text": "purple"}, {"text": "blue"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "animals",
+      "name": "どうぶつ",
+      "emoji": "🐶",
+      "questions": [
+        {"type": "listen", "tts": "dog", "choices": [{"emoji": "🐶", "text": "dog"}, {"emoji": "🐱", "text": "cat"}, {"emoji": "🐦", "text": "bird"}], "answer": 0},
+        {"type": "listen", "tts": "cat", "choices": [{"emoji": "🐰", "text": "rabbit"}, {"emoji": "🐱", "text": "cat"}, {"emoji": "🐶", "text": "dog"}], "answer": 1},
+        {"type": "listen", "tts": "bird", "choices": [{"emoji": "🐟", "text": "fish"}, {"emoji": "🐭", "text": "mouse"}, {"emoji": "🐦", "text": "bird"}], "answer": 2},
+        {"type": "listen", "tts": "fish", "choices": [{"emoji": "🐟", "text": "fish"}, {"emoji": "🐦", "text": "bird"}, {"emoji": "🐢", "text": "turtle"}], "answer": 0},
+        {"type": "listen", "tts": "rabbit", "choices": [{"emoji": "🐭", "text": "mouse"}, {"emoji": "🐰", "text": "rabbit"}, {"emoji": "🐱", "text": "cat"}], "answer": 1},
+        {"type": "listen", "tts": "bear", "choices": [{"emoji": "🐵", "text": "monkey"}, {"emoji": "🦁", "text": "lion"}, {"emoji": "🐻", "text": "bear"}], "answer": 2},
+        {"type": "listen", "tts": "lion", "choices": [{"emoji": "🦁", "text": "lion"}, {"emoji": "🐯", "text": "tiger"}, {"emoji": "🐻", "text": "bear"}], "answer": 0},
+        {"type": "listen", "tts": "elephant", "choices": [{"emoji": "🐴", "text": "horse"}, {"emoji": "🐘", "text": "elephant"}, {"emoji": "🦁", "text": "lion"}], "answer": 1},
+        {"type": "listen", "tts": "monkey", "choices": [{"emoji": "🐻", "text": "bear"}, {"emoji": "🐶", "text": "dog"}, {"emoji": "🐵", "text": "monkey"}], "answer": 2},
+        {"type": "listen", "tts": "horse", "choices": [{"emoji": "🐴", "text": "horse"}, {"emoji": "🐘", "text": "elephant"}, {"emoji": "🐷", "text": "pig"}], "answer": 0},
+        {"type": "listen", "tts": "pig", "choices": [{"emoji": "🐭", "text": "mouse"}, {"emoji": "🐷", "text": "pig"}, {"emoji": "🐴", "text": "horse"}], "answer": 1},
+        {"type": "listen", "tts": "mouse", "choices": [{"emoji": "🐰", "text": "rabbit"}, {"emoji": "🐷", "text": "pig"}, {"emoji": "🐭", "text": "mouse"}], "answer": 2},
+        {"type": "word", "prompt": "🐶", "choices": [{"text": "dog"}, {"text": "cat"}, {"text": "pig"}], "answer": 0},
+        {"type": "word", "prompt": "🐱", "choices": [{"text": "rabbit"}, {"text": "cat"}, {"text": "mouse"}], "answer": 1},
+        {"type": "word", "prompt": "🐘", "choices": [{"text": "horse"}, {"text": "bear"}, {"text": "elephant"}], "answer": 2},
+        {"type": "word", "prompt": "🦁", "choices": [{"text": "lion"}, {"text": "tiger"}, {"text": "monkey"}], "answer": 0},
+        {"type": "word", "prompt": "🐰", "choices": [{"text": "mouse"}, {"text": "rabbit"}, {"text": "cat"}], "answer": 1},
+        {"type": "word", "prompt": "🐟", "choices": [{"text": "bird"}, {"text": "turtle"}, {"text": "fish"}], "answer": 2},
+        {"type": "word", "prompt": "🐻", "choices": [{"text": "bear"}, {"text": "lion"}, {"text": "dog"}], "answer": 0},
+        {"type": "word", "prompt": "🐵", "choices": [{"text": "pig"}, {"text": "monkey"}, {"text": "horse"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "food",
+      "name": "たべもの",
+      "emoji": "🍎",
+      "questions": [
+        {"type": "listen", "tts": "apple", "choices": [{"emoji": "🍎", "text": "apple"}, {"emoji": "🍌", "text": "banana"}, {"emoji": "🍊", "text": "orange"}], "answer": 0},
+        {"type": "listen", "tts": "banana", "choices": [{"emoji": "🍇", "text": "grapes"}, {"emoji": "🍌", "text": "banana"}, {"emoji": "🍎", "text": "apple"}], "answer": 1},
+        {"type": "listen", "tts": "orange", "choices": [{"emoji": "🍎", "text": "apple"}, {"emoji": "🍇", "text": "grapes"}, {"emoji": "🍊", "text": "orange"}], "answer": 2},
+        {"type": "listen", "tts": "grapes", "choices": [{"emoji": "🍇", "text": "grapes"}, {"emoji": "🍊", "text": "orange"}, {"emoji": "🍌", "text": "banana"}], "answer": 0},
+        {"type": "listen", "tts": "egg", "choices": [{"emoji": "🥛", "text": "milk"}, {"emoji": "🥚", "text": "egg"}, {"emoji": "🍞", "text": "bread"}], "answer": 1},
+        {"type": "listen", "tts": "milk", "choices": [{"emoji": "🧃", "text": "juice"}, {"emoji": "🥚", "text": "egg"}, {"emoji": "🥛", "text": "milk"}], "answer": 2},
+        {"type": "listen", "tts": "bread", "choices": [{"emoji": "🍞", "text": "bread"}, {"emoji": "🍚", "text": "rice"}, {"emoji": "🍰", "text": "cake"}], "answer": 0},
+        {"type": "listen", "tts": "rice", "choices": [{"emoji": "🍞", "text": "bread"}, {"emoji": "🍚", "text": "rice"}, {"emoji": "🍕", "text": "pizza"}], "answer": 1},
+        {"type": "listen", "tts": "cake", "choices": [{"emoji": "🍦", "text": "ice cream"}, {"emoji": "🍕", "text": "pizza"}, {"emoji": "🍰", "text": "cake"}], "answer": 2},
+        {"type": "listen", "tts": "ice cream", "choices": [{"emoji": "🍦", "text": "ice cream"}, {"emoji": "🍰", "text": "cake"}, {"emoji": "🥛", "text": "milk"}], "answer": 0},
+        {"type": "listen", "tts": "pizza", "choices": [{"emoji": "🍞", "text": "bread"}, {"emoji": "🍕", "text": "pizza"}, {"emoji": "🍚", "text": "rice"}], "answer": 1},
+        {"type": "listen", "tts": "juice", "choices": [{"emoji": "🥛", "text": "milk"}, {"emoji": "🥚", "text": "egg"}, {"emoji": "🧃", "text": "juice"}], "answer": 2},
+        {"type": "word", "prompt": "🍎", "choices": [{"text": "apple"}, {"text": "orange"}, {"text": "grapes"}], "answer": 0},
+        {"type": "word", "prompt": "🍌", "choices": [{"text": "apple"}, {"text": "banana"}, {"text": "bread"}], "answer": 1},
+        {"type": "word", "prompt": "🥛", "choices": [{"text": "juice"}, {"text": "egg"}, {"text": "milk"}], "answer": 2},
+        {"type": "word", "prompt": "🍞", "choices": [{"text": "bread"}, {"text": "rice"}, {"text": "cake"}], "answer": 0},
+        {"type": "word", "prompt": "🍰", "choices": [{"text": "pizza"}, {"text": "cake"}, {"text": "ice cream"}], "answer": 1},
+        {"type": "word", "prompt": "🍇", "choices": [{"text": "orange"}, {"text": "banana"}, {"text": "grapes"}], "answer": 2},
+        {"type": "word", "prompt": "🍕", "choices": [{"text": "pizza"}, {"text": "bread"}, {"text": "egg"}], "answer": 0},
+        {"type": "word", "prompt": "🍦", "choices": [{"text": "cake"}, {"text": "ice cream"}, {"text": "milk"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "family",
+      "name": "かぞく",
+      "emoji": "👨‍👩‍👧‍👦",
+      "questions": [
+        {"type": "listen", "tts": "mother", "choices": [{"emoji": "👩", "text": "mother"}, {"emoji": "👨", "text": "father"}, {"emoji": "👶", "text": "baby"}], "answer": 0},
+        {"type": "listen", "tts": "father", "choices": [{"emoji": "👵", "text": "grandma"}, {"emoji": "👨", "text": "father"}, {"emoji": "👩", "text": "mother"}], "answer": 1},
+        {"type": "listen", "tts": "sister", "choices": [{"emoji": "👦", "text": "brother"}, {"emoji": "👶", "text": "baby"}, {"emoji": "👧", "text": "sister"}], "answer": 2},
+        {"type": "listen", "tts": "brother", "choices": [{"emoji": "👦", "text": "brother"}, {"emoji": "👧", "text": "sister"}, {"emoji": "👴", "text": "grandpa"}], "answer": 0},
+        {"type": "listen", "tts": "grandma", "choices": [{"emoji": "👴", "text": "grandpa"}, {"emoji": "👵", "text": "grandma"}, {"emoji": "👩", "text": "mother"}], "answer": 1},
+        {"type": "listen", "tts": "grandpa", "choices": [{"emoji": "👨", "text": "father"}, {"emoji": "👵", "text": "grandma"}, {"emoji": "👴", "text": "grandpa"}], "answer": 2},
+        {"type": "listen", "tts": "baby", "choices": [{"emoji": "👶", "text": "baby"}, {"emoji": "👧", "text": "sister"}, {"emoji": "👦", "text": "brother"}], "answer": 0},
+        {"type": "listen", "tts": "family", "choices": [{"emoji": "👩", "text": "mother"}, {"emoji": "👨‍👩‍👧‍👦", "text": "family"}, {"emoji": "👶", "text": "baby"}], "answer": 1},
+        {"type": "listen", "tts": "mother", "choices": [{"emoji": "👵", "text": "grandma"}, {"emoji": "👧", "text": "sister"}, {"emoji": "👩", "text": "mother"}], "answer": 2},
+        {"type": "listen", "tts": "father", "choices": [{"emoji": "👨", "text": "father"}, {"emoji": "👴", "text": "grandpa"}, {"emoji": "👦", "text": "brother"}], "answer": 0},
+        {"type": "listen", "tts": "sister", "choices": [{"emoji": "👩", "text": "mother"}, {"emoji": "👧", "text": "sister"}, {"emoji": "👵", "text": "grandma"}], "answer": 1},
+        {"type": "listen", "tts": "baby", "choices": [{"emoji": "👦", "text": "brother"}, {"emoji": "👨‍👩‍👧‍👦", "text": "family"}, {"emoji": "👶", "text": "baby"}], "answer": 2},
+        {"type": "word", "prompt": "👩", "choices": [{"text": "mother"}, {"text": "father"}, {"text": "sister"}], "answer": 0},
+        {"type": "word", "prompt": "👨", "choices": [{"text": "grandpa"}, {"text": "father"}, {"text": "brother"}], "answer": 1},
+        {"type": "word", "prompt": "👧", "choices": [{"text": "baby"}, {"text": "brother"}, {"text": "sister"}], "answer": 2},
+        {"type": "word", "prompt": "👦", "choices": [{"text": "brother"}, {"text": "sister"}, {"text": "father"}], "answer": 0},
+        {"type": "word", "prompt": "👵", "choices": [{"text": "grandpa"}, {"text": "grandma"}, {"text": "mother"}], "answer": 1},
+        {"type": "word", "prompt": "👴", "choices": [{"text": "father"}, {"text": "grandma"}, {"text": "grandpa"}], "answer": 2},
+        {"type": "word", "prompt": "👶", "choices": [{"text": "baby"}, {"text": "sister"}, {"text": "brother"}], "answer": 0},
+        {"type": "word", "prompt": "👨‍👩‍👧‍👦", "choices": [{"text": "friends"}, {"text": "family"}, {"text": "school"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "body",
+      "name": "からだ",
+      "emoji": "🙌",
+      "questions": [
+        {"type": "listen", "tts": "eye", "choices": [{"emoji": "👀", "text": "eye"}, {"emoji": "👂", "text": "ear"}, {"emoji": "👃", "text": "nose"}], "answer": 0},
+        {"type": "listen", "tts": "ear", "choices": [{"emoji": "👄", "text": "mouth"}, {"emoji": "👂", "text": "ear"}, {"emoji": "👀", "text": "eye"}], "answer": 1},
+        {"type": "listen", "tts": "nose", "choices": [{"emoji": "👂", "text": "ear"}, {"emoji": "👄", "text": "mouth"}, {"emoji": "👃", "text": "nose"}], "answer": 2},
+        {"type": "listen", "tts": "mouth", "choices": [{"emoji": "👄", "text": "mouth"}, {"emoji": "👃", "text": "nose"}, {"emoji": "👅", "text": "tongue"}], "answer": 0},
+        {"type": "listen", "tts": "hand", "choices": [{"emoji": "🦶", "text": "foot"}, {"emoji": "✋", "text": "hand"}, {"emoji": "💪", "text": "arm"}], "answer": 1},
+        {"type": "listen", "tts": "foot", "choices": [{"emoji": "✋", "text": "hand"}, {"emoji": "🦵", "text": "leg"}, {"emoji": "🦶", "text": "foot"}], "answer": 2},
+        {"type": "listen", "tts": "teeth", "choices": [{"emoji": "🦷", "text": "teeth"}, {"emoji": "👅", "text": "tongue"}, {"emoji": "👄", "text": "mouth"}], "answer": 0},
+        {"type": "listen", "tts": "leg", "choices": [{"emoji": "💪", "text": "arm"}, {"emoji": "🦵", "text": "leg"}, {"emoji": "🦶", "text": "foot"}], "answer": 1},
+        {"type": "listen", "tts": "arm", "choices": [{"emoji": "🦵", "text": "leg"}, {"emoji": "✋", "text": "hand"}, {"emoji": "💪", "text": "arm"}], "answer": 2},
+        {"type": "listen", "tts": "tongue", "choices": [{"emoji": "👅", "text": "tongue"}, {"emoji": "🦷", "text": "teeth"}, {"emoji": "👃", "text": "nose"}], "answer": 0},
+        {"type": "listen", "tts": "eye", "choices": [{"emoji": "👃", "text": "nose"}, {"emoji": "👀", "text": "eye"}, {"emoji": "👄", "text": "mouth"}], "answer": 1},
+        {"type": "listen", "tts": "hand", "choices": [{"emoji": "💪", "text": "arm"}, {"emoji": "🦶", "text": "foot"}, {"emoji": "✋", "text": "hand"}], "answer": 2},
+        {"type": "word", "prompt": "👀", "choices": [{"text": "eye"}, {"text": "ear"}, {"text": "nose"}], "answer": 0},
+        {"type": "word", "prompt": "👂", "choices": [{"text": "eye"}, {"text": "ear"}, {"text": "mouth"}], "answer": 1},
+        {"type": "word", "prompt": "👃", "choices": [{"text": "mouth"}, {"text": "tongue"}, {"text": "nose"}], "answer": 2},
+        {"type": "word", "prompt": "👄", "choices": [{"text": "mouth"}, {"text": "nose"}, {"text": "teeth"}], "answer": 0},
+        {"type": "word", "prompt": "✋", "choices": [{"text": "foot"}, {"text": "hand"}, {"text": "leg"}], "answer": 1},
+        {"type": "word", "prompt": "🦶", "choices": [{"text": "hand"}, {"text": "arm"}, {"text": "foot"}], "answer": 2},
+        {"type": "word", "prompt": "🦷", "choices": [{"text": "teeth"}, {"text": "tongue"}, {"text": "ear"}], "answer": 0},
+        {"type": "word", "prompt": "🦵", "choices": [{"text": "arm"}, {"text": "leg"}, {"text": "foot"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "school",
+      "name": "がっこう",
+      "emoji": "🎒",
+      "questions": [
+        {"type": "listen", "tts": "book", "choices": [{"emoji": "📕", "text": "book"}, {"emoji": "📓", "text": "notebook"}, {"emoji": "✏️", "text": "pencil"}], "answer": 0},
+        {"type": "listen", "tts": "pencil", "choices": [{"emoji": "🖊️", "text": "pen"}, {"emoji": "✏️", "text": "pencil"}, {"emoji": "🖍️", "text": "crayon"}], "answer": 1},
+        {"type": "listen", "tts": "pen", "choices": [{"emoji": "✏️", "text": "pencil"}, {"emoji": "📏", "text": "ruler"}, {"emoji": "🖊️", "text": "pen"}], "answer": 2},
+        {"type": "listen", "tts": "bag", "choices": [{"emoji": "🎒", "text": "bag"}, {"emoji": "📕", "text": "book"}, {"emoji": "🪑", "text": "chair"}], "answer": 0},
+        {"type": "listen", "tts": "chair", "choices": [{"emoji": "🎒", "text": "bag"}, {"emoji": "🪑", "text": "chair"}, {"emoji": "⏰", "text": "clock"}], "answer": 1},
+        {"type": "listen", "tts": "scissors", "choices": [{"emoji": "📏", "text": "ruler"}, {"emoji": "✏️", "text": "pencil"}, {"emoji": "✂️", "text": "scissors"}], "answer": 2},
+        {"type": "listen", "tts": "ruler", "choices": [{"emoji": "📏", "text": "ruler"}, {"emoji": "✂️", "text": "scissors"}, {"emoji": "🖊️", "text": "pen"}], "answer": 0},
+        {"type": "listen", "tts": "notebook", "choices": [{"emoji": "📕", "text": "book"}, {"emoji": "📓", "text": "notebook"}, {"emoji": "🖍️", "text": "crayon"}], "answer": 1},
+        {"type": "listen", "tts": "crayon", "choices": [{"emoji": "✏️", "text": "pencil"}, {"emoji": "🖊️", "text": "pen"}, {"emoji": "🖍️", "text": "crayon"}], "answer": 2},
+        {"type": "listen", "tts": "clock", "choices": [{"emoji": "⏰", "text": "clock"}, {"emoji": "🪑", "text": "chair"}, {"emoji": "📏", "text": "ruler"}], "answer": 0},
+        {"type": "listen", "tts": "book", "choices": [{"emoji": "📓", "text": "notebook"}, {"emoji": "📕", "text": "book"}, {"emoji": "🎒", "text": "bag"}], "answer": 1},
+        {"type": "listen", "tts": "bag", "choices": [{"emoji": "🪑", "text": "chair"}, {"emoji": "⏰", "text": "clock"}, {"emoji": "🎒", "text": "bag"}], "answer": 2},
+        {"type": "word", "prompt": "📕", "choices": [{"text": "book"}, {"text": "notebook"}, {"text": "bag"}], "answer": 0},
+        {"type": "word", "prompt": "✏️", "choices": [{"text": "pen"}, {"text": "pencil"}, {"text": "ruler"}], "answer": 1},
+        {"type": "word", "prompt": "🎒", "choices": [{"text": "book"}, {"text": "chair"}, {"text": "bag"}], "answer": 2},
+        {"type": "word", "prompt": "🪑", "choices": [{"text": "chair"}, {"text": "clock"}, {"text": "bag"}], "answer": 0},
+        {"type": "word", "prompt": "✂️", "choices": [{"text": "ruler"}, {"text": "scissors"}, {"text": "crayon"}], "answer": 1},
+        {"type": "word", "prompt": "📏", "choices": [{"text": "pencil"}, {"text": "pen"}, {"text": "ruler"}], "answer": 2},
+        {"type": "word", "prompt": "⏰", "choices": [{"text": "clock"}, {"text": "chair"}, {"text": "notebook"}], "answer": 0},
+        {"type": "word", "prompt": "🖍️", "choices": [{"text": "pen"}, {"text": "crayon"}, {"text": "scissors"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "weather",
+      "name": "てんき",
+      "emoji": "☀️",
+      "questions": [
+        {"type": "listen", "tts": "sunny", "choices": [{"emoji": "☀️", "text": "sunny"}, {"emoji": "🌧️", "text": "rainy"}, {"emoji": "☁️", "text": "cloudy"}], "answer": 0},
+        {"type": "listen", "tts": "rainy", "choices": [{"emoji": "❄️", "text": "snowy"}, {"emoji": "🌧️", "text": "rainy"}, {"emoji": "☀️", "text": "sunny"}], "answer": 1},
+        {"type": "listen", "tts": "cloudy", "choices": [{"emoji": "☀️", "text": "sunny"}, {"emoji": "🌈", "text": "rainbow"}, {"emoji": "☁️", "text": "cloudy"}], "answer": 2},
+        {"type": "listen", "tts": "snowy", "choices": [{"emoji": "❄️", "text": "snowy"}, {"emoji": "☁️", "text": "cloudy"}, {"emoji": "🌧️", "text": "rainy"}], "answer": 0},
+        {"type": "listen", "tts": "windy", "choices": [{"emoji": "🌧️", "text": "rainy"}, {"emoji": "💨", "text": "windy"}, {"emoji": "❄️", "text": "snowy"}], "answer": 1},
+        {"type": "listen", "tts": "rainbow", "choices": [{"emoji": "⭐", "text": "star"}, {"emoji": "🌙", "text": "moon"}, {"emoji": "🌈", "text": "rainbow"}], "answer": 2},
+        {"type": "listen", "tts": "star", "choices": [{"emoji": "⭐", "text": "star"}, {"emoji": "🌈", "text": "rainbow"}, {"emoji": "🌙", "text": "moon"}], "answer": 0},
+        {"type": "listen", "tts": "moon", "choices": [{"emoji": "☀️", "text": "sunny"}, {"emoji": "🌙", "text": "moon"}, {"emoji": "⭐", "text": "star"}], "answer": 1},
+        {"type": "listen", "tts": "hot", "choices": [{"emoji": "🥶", "text": "cold"}, {"emoji": "💨", "text": "windy"}, {"emoji": "🥵", "text": "hot"}], "answer": 2},
+        {"type": "listen", "tts": "cold", "choices": [{"emoji": "🥶", "text": "cold"}, {"emoji": "🥵", "text": "hot"}, {"emoji": "❄️", "text": "snowy"}], "answer": 0},
+        {"type": "listen", "tts": "sunny", "choices": [{"emoji": "☁️", "text": "cloudy"}, {"emoji": "☀️", "text": "sunny"}, {"emoji": "💨", "text": "windy"}], "answer": 1},
+        {"type": "listen", "tts": "snowy", "choices": [{"emoji": "🌧️", "text": "rainy"}, {"emoji": "🥶", "text": "cold"}, {"emoji": "❄️", "text": "snowy"}], "answer": 2},
+        {"type": "word", "prompt": "☀️", "choices": [{"text": "sunny"}, {"text": "cloudy"}, {"text": "hot"}], "answer": 0},
+        {"type": "word", "prompt": "🌧️", "choices": [{"text": "snowy"}, {"text": "rainy"}, {"text": "windy"}], "answer": 1},
+        {"type": "word", "prompt": "☁️", "choices": [{"text": "rainy"}, {"text": "sunny"}, {"text": "cloudy"}], "answer": 2},
+        {"type": "word", "prompt": "❄️", "choices": [{"text": "snowy"}, {"text": "cold"}, {"text": "rainy"}], "answer": 0},
+        {"type": "word", "prompt": "🌈", "choices": [{"text": "star"}, {"text": "rainbow"}, {"text": "moon"}], "answer": 1},
+        {"type": "word", "prompt": "🌙", "choices": [{"text": "star"}, {"text": "sunny"}, {"text": "moon"}], "answer": 2},
+        {"type": "word", "prompt": "🥵", "choices": [{"text": "hot"}, {"text": "cold"}, {"text": "sunny"}], "answer": 0},
+        {"type": "word", "prompt": "🥶", "choices": [{"text": "hot"}, {"text": "cold"}, {"text": "snowy"}], "answer": 1}
+      ]
+    },
+    {
+      "id": "feelings",
+      "name": "きもち",
+      "emoji": "😊",
+      "questions": [
+        {"type": "listen", "tts": "happy", "choices": [{"emoji": "😊", "text": "happy"}, {"emoji": "😢", "text": "sad"}, {"emoji": "😠", "text": "angry"}], "answer": 0},
+        {"type": "listen", "tts": "sad", "choices": [{"emoji": "😊", "text": "happy"}, {"emoji": "😢", "text": "sad"}, {"emoji": "😴", "text": "sleepy"}], "answer": 1},
+        {"type": "listen", "tts": "angry", "choices": [{"emoji": "😲", "text": "surprised"}, {"emoji": "😢", "text": "sad"}, {"emoji": "😠", "text": "angry"}], "answer": 2},
+        {"type": "listen", "tts": "sleepy", "choices": [{"emoji": "😴", "text": "sleepy"}, {"emoji": "😪", "text": "tired"}, {"emoji": "😊", "text": "happy"}], "answer": 0},
+        {"type": "listen", "tts": "hungry", "choices": [{"emoji": "😴", "text": "sleepy"}, {"emoji": "😋", "text": "hungry"}, {"emoji": "😠", "text": "angry"}], "answer": 1},
+        {"type": "listen", "tts": "surprised", "choices": [{"emoji": "😨", "text": "scared"}, {"emoji": "🤩", "text": "excited"}, {"emoji": "😲", "text": "surprised"}], "answer": 2},
+        {"type": "listen", "tts": "scared", "choices": [{"emoji": "😨", "text": "scared"}, {"emoji": "😲", "text": "surprised"}, {"emoji": "😢", "text": "sad"}], "answer": 0},
+        {"type": "listen", "tts": "tired", "choices": [{"emoji": "🤩", "text": "excited"}, {"emoji": "😪", "text": "tired"}, {"emoji": "😋", "text": "hungry"}], "answer": 1},
+        {"type": "listen", "tts": "excited", "choices": [{"emoji": "😪", "text": "tired"}, {"emoji": "😨", "text": "scared"}, {"emoji": "🤩", "text": "excited"}], "answer": 2},
+        {"type": "listen", "tts": "shy", "choices": [{"emoji": "😳", "text": "shy"}, {"emoji": "😠", "text": "angry"}, {"emoji": "😊", "text": "happy"}], "answer": 0},
+        {"type": "listen", "tts": "happy", "choices": [{"emoji": "😢", "text": "sad"}, {"emoji": "😊", "text": "happy"}, {"emoji": "😳", "text": "shy"}], "answer": 1},
+        {"type": "listen", "tts": "angry", "choices": [{"emoji": "😋", "text": "hungry"}, {"emoji": "😴", "text": "sleepy"}, {"emoji": "😠", "text": "angry"}], "answer": 2},
+        {"type": "word", "prompt": "😊", "choices": [{"text": "happy"}, {"text": "sad"}, {"text": "shy"}], "answer": 0},
+        {"type": "word", "prompt": "😢", "choices": [{"text": "angry"}, {"text": "sad"}, {"text": "tired"}], "answer": 1},
+        {"type": "word", "prompt": "😠", "choices": [{"text": "happy"}, {"text": "scared"}, {"text": "angry"}], "answer": 2},
+        {"type": "word", "prompt": "😴", "choices": [{"text": "sleepy"}, {"text": "hungry"}, {"text": "excited"}], "answer": 0},
+        {"type": "word", "prompt": "😋", "choices": [{"text": "sleepy"}, {"text": "hungry"}, {"text": "happy"}], "answer": 1},
+        {"type": "word", "prompt": "😲", "choices": [{"text": "scared"}, {"text": "shy"}, {"text": "surprised"}], "answer": 2},
+        {"type": "word", "prompt": "🤩", "choices": [{"text": "excited"}, {"text": "surprised"}, {"text": "angry"}], "answer": 0},
+        {"type": "word", "prompt": "😨", "choices": [{"text": "tired"}, {"text": "scared"}, {"text": "sad"}], "answer": 1}
+      ]
+    }
+  ]
+};
+
+/* ---------- セーブデータ（localStorageが使えない環境でも動くようにフォールバック） ---------- */
+const memStore = {};
+function loadSave(){
+  try{ return JSON.parse(localStorage.getItem('eigo-tobira') || '{}'); }
+  catch(e){ return memStore.save || {}; }
+}
+function writeSave(s){
+  try{ localStorage.setItem('eigo-tobira', JSON.stringify(s)); }
+  catch(e){ memStore.save = s; }
+}
+let save = loadSave();
+save.stars = save.stars || 0;
+save.cleared = save.cleared || {};   // topicId -> ベストスコア
+
+/* ---------- 効果音（WebAudioで軽量に生成） ---------- */
+let audioCtx = null;
+function tone(freq, dur, delay, type){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime + (delay||0);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){}
+}
+function sfxCorrect(){ tone(660,.15,0); tone(880,.2,.12); tone(1320,.3,.24); }
+function sfxWrong(){ tone(220,.25,0,'triangle'); }
+function sfxClear(){ [523,659,784,1047].forEach((f,i)=>tone(f,.25,i*.13)); }
+
+/* ---------- 音声読み上げ ---------- */
+let enVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  enVoice = vs.find(v=>v.lang==='en-US' && /Samantha|Google US/i.test(v.name))
+        || vs.find(v=>v.lang==='en-US') || vs.find(v=>v.lang && v.lang.startsWith('en')) || null;
+}
+if('speechSynthesis' in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text, rate){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  if(enVoice) u.voice = enVoice;
+  u.rate = rate || 0.85;
+  const btn = el('btn-speak');
+  u.onstart = ()=>btn.classList.add('playing');
+  u.onend = ()=>btn.classList.remove('playing');
+  speechSynthesis.speak(u);
+  // iOSで読み上げが一時停止状態のまま固まる既知バグの対策
+  setTimeout(()=>{ try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){} }, 100);
+}
+
+// 最初のタップで音まわりを解放（iOSは操作起点でないと音が出ないため）
+let audioUnlocked = false;
+function unlockAudio(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+  try{
+    if('speechSynthesis' in window){
+      const u = new SpeechSynthesisUtterance('');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+document.addEventListener('touchend', unlockAudio, {once:false, passive:true});
+document.addEventListener('click', unlockAudio, {once:false});
+
+/* ---------- ユーティリティ ---------- */
+function el(id){ return document.getElementById(id); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); el(id).classList.add('active'); }
+function isMany(str){ return Array.from(str).length > 3; }
+function sparkle(x,y){
+  for(let i=0;i<7;i++){
+    const s=document.createElement('span');
+    s.className='spark'; s.textContent='⭐';
+    s.style.left=x+'px'; s.style.top=y+'px';
+    s.style.setProperty('--dx',(Math.random()*220-110)+'px');
+    s.style.setProperty('--dy',(Math.random()*-200-40)+'px');
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),950);
+  }
+}
+
+/* ---------- ホーム描画 ---------- */
+const QUESTIONS_PER_ROUND = 10;
+const DOOR_COLORS = ['#F9A03F','#6FB7E8','#F2789F','#7FC98D','#C49BE0','#FF9E7D','#5FC9C2','#E8C547','#8FA8E8','#F2A0C0'];
+function renderHome(){
+  el('star-total').textContent = save.stars;
+  const grid = el('topic-grid');
+  grid.innerHTML = '';
+  DATA.topics.forEach((topic, idx)=>{
+    const best = save.cleared[topic.id];
+    const b = document.createElement('button');
+    b.className = 'door-card' + (best !== undefined ? ' cleared' : '');
+    b.innerHTML =
+      `<span class="door-frame">
+        <span class="door-room">${best !== undefined ? '⭐' : '✨'}</span>
+        <span class="door" style="--door-color:${DOOR_COLORS[idx % DOOR_COLORS.length]}">
+          <span class="d-window">${topic.emoji}</span>
+          <span class="d-plaque">${topic.name}</span>
+          <span class="d-knob"></span>
+        </span>
+      </span>
+      <span class="t-stars">${best !== undefined ? '⭐' + best + '/' + QUESTIONS_PER_ROUND : '&nbsp;'}</span>` +
+      (best !== undefined ? '<span class="stamp">クリア</span>' : '');
+    b.onclick = ()=>openDoor(b, topic);
+    grid.appendChild(b);
+  });
+}
+
+let doorOpening = false;
+function openDoor(card, topic){
+  if(doorOpening) return;
+  doorOpening = true;
+  tone(392,.12,0); tone(523,.2,.12);   // とびらが開くチャイム
+  card.classList.add('opening');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(()=>{
+    doorOpening = false;
+    card.classList.remove('opening');
+    startQuiz(topic);
+  }, reduce ? 0 : 620);
+}
+
+/* ---------- クイズ進行 ---------- */
+let game = null;
+function startQuiz(topic){
+  game = {
+    topic,
+    questions: shuffle(topic.questions).slice(0, QUESTIONS_PER_ROUND),
+    index: 0,
+    correct: 0
+  };
+  show('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = game.questions[game.index];
+  el('q-count').textContent = (game.index+1) + '/' + game.questions.length;
+  el('progress-fill').style.width = (game.index / game.questions.length * 100) + '%';
+  el('feedback').textContent = '';
+  el('feedback').className = 'feedback';
+  el('q-instruction').textContent = DATA.instructions[q.type];
+
+  const speakBtn = el('btn-speak'), prompt = el('q-prompt');
+  if(q.type === 'listen'){
+    speakBtn.style.display = 'flex';
+    prompt.style.display = 'none';
+    speakBtn.onclick = ()=>speak(q.tts);
+  }else{
+    speakBtn.style.display = 'none';
+    prompt.style.display = 'flex';
+    const pe = el('prompt-emoji');
+    pe.textContent = q.prompt;
+    pe.className = 'big-emoji' + (isMany(q.prompt) ? ' many' : '');
+  }
+
+  const box = el('choices');
+  box.innerHTML = '';
+  box.className = 'choices' + (q.type==='listen' ? ' emoji-row' : '');
+  q.choices.forEach((c, i)=>{
+    const b = document.createElement('button');
+    b.className = 'choice';
+    if(q.type === 'listen'){
+      b.innerHTML = `<span class="c-emoji${isMany(c.emoji)?' many':''}">${c.emoji}</span>${c.text}`;
+    }else{
+      b.textContent = c.text;
+    }
+    b.onclick = (ev)=>answer(i, b, ev);
+    box.appendChild(b);
+  });
+}
+
+function answer(i, btn, ev){
+  const q = game.questions[game.index];
+  document.querySelectorAll('.choice').forEach(c=>c.disabled = true);
+  const fb = el('feedback');
+  const correctWord = q.choices[q.answer].text;
+
+  if(i === q.answer){
+    game.correct++;
+    btn.classList.add('correct');
+    fb.textContent = 'せいかい！ ⭐';
+    fb.classList.add('good');
+    sfxCorrect();
+    const r = btn.getBoundingClientRect();
+    sparkle(r.left + r.width/2, r.top + r.height/2);
+  }else{
+    btn.classList.add('wrong');
+    const correctBtn = document.querySelectorAll('.choice')[q.answer];
+    correctBtn.classList.add('reveal');
+    fb.textContent = 'おしい！ こたえは ' + correctWord;
+    fb.classList.add('bad');
+    sfxWrong();
+  }
+  // 答えの英語をもう一度きかせる（耳に残す）
+  setTimeout(()=>speak(q.tts || correctWord, 0.8), 450);
+
+  setTimeout(()=>{
+    game.index++;
+    if(game.index < game.questions.length){ renderQuestion(); }
+    else{ finishQuiz(); }
+  }, i === q.answer ? 1500 : 2300);
+}
+
+function finishQuiz(){
+  el('progress-fill').style.width = '100%';
+  const n = game.questions.length, c = game.correct;
+  save.stars += c;
+  const prev = save.cleared[game.topic.id];
+  if(prev === undefined || c > prev) save.cleared[game.topic.id] = c;
+  writeSave(save);
+
+  el('r-emoji').textContent = game.topic.emoji;
+  el('r-stars').textContent = '⭐'.repeat(c) + '☆'.repeat(n-c);
+  if(c === n){ el('r-title').textContent = 'パーフェクト！'; el('r-message').textContent = 'すごい！ ぜんぶ せいかい！'; }
+  else if(c >= n*0.7){ el('r-title').textContent = 'よくできました！'; el('r-message').textContent = `⭐を ${c}こ ゲット！`; }
+  else { el('r-title').textContent = 'がんばったね！'; el('r-message').textContent = 'もういちど ちょうせんしてみよう！'; }
+  sfxClear();
+  show('screen-result');
+}
+
+/* ---------- ボタン ---------- */
+el('btn-back').onclick = ()=>{ speechSynthesis && speechSynthesis.cancel(); renderHome(); show('screen-home'); };
+el('btn-again').onclick = ()=>startQuiz(game.topic);
+el('btn-home').onclick = ()=>{ renderHome(); show('screen-home'); };
+let resetArmed = null;
+el('btn-reset').onclick = ()=>{
+  const b = el('btn-reset');
+  if(resetArmed){
+    clearTimeout(resetArmed); resetArmed = null;
+    save = { stars: 0, cleared: {} };
+    writeSave(save);
+    renderHome();
+    b.textContent = 'リセットしました！';
+    b.style.color = 'var(--leaf)';
+    setTimeout(()=>{ b.textContent = 'きろくを リセットして はじめから あそぶ'; b.style.color = ''; }, 2000);
+  }else{
+    b.textContent = 'ほんとうに ぜんぶ けす？（もういちど おすと けします）';
+    b.style.color = 'var(--coral)';
+    resetArmed = setTimeout(()=>{
+      resetArmed = null;
+      b.textContent = 'きろくを リセットして はじめから あそぶ';
+      b.style.color = '';
+    }, 5000);
+  }
+};
+
+renderHome();
+</script>
+</body>
+</html>
